@@ -6,6 +6,10 @@ import { systemClock } from './lib/time';
 import { Crypto } from './lib/crypto';
 import { registerRoutes } from './routes';
 import type { AppCtx } from './context';
+import { Worker } from './jobs/worker';
+import { Scheduler } from './jobs/scheduler';
+import { accountsRepo } from './db/repo/accounts';
+import { settingsService } from './services/settings';
 
 async function main() {
   let env: Env;
@@ -22,20 +26,36 @@ async function main() {
   const db = openDb(env.DATABASE_FILE);
   const ctx: AppCtx = { env, db, clock: systemClock, crypto: new Crypto(env.ENCRYPTION_KEY, env.ENCRYPTION_KEY_PREVIOUS), log };
 
+  const runWorker = env.ROLE !== 'web';
+  const runWeb = env.ROLE !== 'worker';
+  const worker = runWorker ? new Worker(ctx, { concurrency: env.WORKER_CONCURRENCY }) : null;
+  const scheduler = runWorker ? new Scheduler(ctx, () => []) : null;
+  const lastBeat = () => {
+    if (worker) return worker.lastBeatAt;
+    const a = accountsRepo.list(ctx)[0];
+    return a ? (settingsService.getInternal<string>(ctx, a.id, '_worker_heartbeat') ?? null) : null;
+  };
+
   const app = await buildApp({
     env,
     logger: log,
     probe: {
       db: () => Boolean(db.$client.prepare('SELECT 1 AS ok').get()),
-      workerLastBeatAt: () => null,
+      workerLastBeatAt: lastBeat,
     },
     register: (a) => registerRoutes(a, ctx),
   });
-  await app.listen({ port: env.PORT, host: env.HOST });
+  if (runWeb) await app.listen({ port: env.PORT, host: env.HOST });
+  worker?.start();
+  scheduler?.start();
+  log.info({ role: env.ROLE }, 'started');
 
   const shutdown = async (signal: string) => {
     log.info({ signal }, 'shutting down');
-    await app.close();
+    const force = setTimeout(() => process.exit(1), 25_000);
+    scheduler?.stop();
+    await Promise.all([app.close(), worker?.stop(20_000)]);
+    clearTimeout(force);
     db.$client.close();
     process.exit(0);
   };
