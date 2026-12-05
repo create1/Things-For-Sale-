@@ -1,4 +1,10 @@
-import { createRootRoute, createRoute, createRouter, Outlet } from '@tanstack/react-router';
+import {
+  createRootRoute,
+  createRoute,
+  createRouter,
+  lazyRouteComponent,
+  Outlet,
+} from '@tanstack/react-router';
 
 const rootRoute = createRootRoute({ component: () => <Outlet /> });
 const indexRoute = createRoute({
@@ -12,7 +18,15 @@ const indexRoute = createRoute({
   ),
 });
 
-export const routeTree = rootRoute.addChildren([indexRoute]);
+const uiRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/_ui',
+  component: lazyRouteComponent(() => import('./routes/UiGallery'), 'UiGallery'),
+});
+
+export const routeTree = rootRoute.addChildren(
+  import.meta.env.DEV ? [indexRoute, uiRoute] : [indexRoute],
+);
 export const router = createRouter({ routeTree, defaultPreload: 'intent' });
 
 declare module '@tanstack/react-router' {
