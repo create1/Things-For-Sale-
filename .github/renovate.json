@@ -1,0 +1,20 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", ":semanticCommits", "group:monorepos"],
+  "schedule": ["before 6am on monday"],
+  "timezone": "America/Los_Angeles",
+  "rangeStrategy": "bump",
+  "packageRules": [
+    {
+      "matchUpdateTypes": ["minor", "patch"],
+      "matchCurrentVersion": "!/^0/",
+      "automerge": true,
+      "groupName": "non-major dependencies"
+    },
+    {
+      "matchPackageNames": ["@playwright/test"],
+      "enabled": false,
+      "description": "Pinned to the preinstalled browser build"
+    }
+  ]
+}

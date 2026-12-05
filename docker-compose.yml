@@ -1,0 +1,19 @@
+# Local production-like run: docker compose up --build → http://localhost:3000
+# The fallback secrets below are for local testing only. Set real ones in .env before exposing this anywhere.
+services:
+  app:
+    build: .
+    ports: ['3000:3000']
+    environment:
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3000}
+      SESSION_SECRET: ${SESSION_SECRET:-change-me-change-me-change-me-change-me-0000}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=}
+      DEMO_MODE: ${DEMO_MODE:-false}
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - data:/data
+    restart: unless-stopped
+volumes:
+  data:

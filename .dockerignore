@@ -1,0 +1,11 @@
+**/node_modules
+**/dist
+apps/server/public
+**/data
+e2e/.tmp
+test-results
+playwright-report
+legacy
+.git
+.env
+*.db

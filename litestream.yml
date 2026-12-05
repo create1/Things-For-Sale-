@@ -1,0 +1,14 @@
+# Continuous SQLite replication to Cloudflare R2 (or any S3-compatible store). Spec §16.
+dbs:
+  - path: ${DATABASE_FILE}
+    replicas:
+      - type: s3
+        bucket: ${LITESTREAM_BUCKET}
+        path: listonce/app.db
+        endpoint: ${LITESTREAM_ENDPOINT}
+        region: auto
+        access-key-id: ${LITESTREAM_ACCESS_KEY_ID}
+        secret-access-key: ${LITESTREAM_SECRET_ACCESS_KEY}
+        sync-interval: 10s
+        retention: 720h
+        snapshot-interval: 24h
