@@ -8,6 +8,7 @@ import { registerRoutes } from './routes';
 import type { AppCtx } from './context';
 import { Worker } from './jobs/worker';
 import { Scheduler } from './jobs/scheduler';
+import { bus } from './events/bus';
 import { accountsRepo } from './db/repo/accounts';
 import { settingsService } from './services/settings';
 
@@ -28,7 +29,16 @@ async function main() {
 
   const runWorker = env.ROLE !== 'web';
   const runWeb = env.ROLE !== 'worker';
-  const worker = runWorker ? new Worker(ctx, { concurrency: env.WORKER_CONCURRENCY }) : null;
+  const worker = runWorker ? new Worker(ctx, {
+        concurrency: env.WORKER_CONCURRENCY,
+        events: {
+          onFailed: (job, status) => {
+            if (status !== 'dead') return;
+            const accountId = (job.payload.accountId as string | undefined) ?? accountsRepo.list(ctx)[0]?.id;
+            if (accountId) bus.publish(accountId, { type: 'job.failed', data: { jobId: job.id, type: job.type } });
+          },
+        },
+      }) : null;
   const scheduler = runWorker ? new Scheduler(ctx, () => []) : null;
   const lastBeat = () => {
     if (worker) return worker.lastBeatAt;
