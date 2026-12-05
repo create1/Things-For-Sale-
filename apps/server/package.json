@@ -1,0 +1,17 @@
+{
+  "name": "@listonce/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --clear-screen=false src/main.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/main.js",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "db:migrate": "tsx src/db/migrate-cli.ts",
+    "db:generate": "drizzle-kit generate"
+  },
+  "dependencies": { "@listonce/shared": "workspace:*" },
+  "devDependencies": { "tsx": "^4.20.3" }
+}

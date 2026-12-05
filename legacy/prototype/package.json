@@ -1,0 +1,21 @@
+{
+  "name": "things-for-sale",
+  "version": "1.0.0",
+  "description": "List items once, cross-post to multiple marketplaces, and handle buyer messages in one inbox.",
+  "main": "src/server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node --no-warnings src/server.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "express": "^5.3.0",
+    "fast-xml-parser": "^5.12.1",
+    "imapflow": "^2.12.2",
+    "mailparser": "^3.15.2",
+    "nodemailer": "^10.6.3"
+  }
+}
