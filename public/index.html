@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Things For Sale</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Things For Sale</h1>
+    <nav>
+      <button data-view="items" class="active">Items</button>
+      <button data-view="inbox">Inbox <span id="unread" class="badge" hidden></span></button>
+    </nav>
+    <button id="syncBtn" class="ghost" title="Check all platforms for new messages">Sync</button>
+  </header>
+
+  <div id="platformBar"></div>
+
+  <main id="itemsView">
+    <div class="toolbar">
+      <button id="newItemBtn" class="primary">+ New item</button>
+      <label class="check"><input type="checkbox" id="showSold"> Show sold</label>
+    </div>
+    <div id="itemGrid" class="grid"></div>
+  </main>
+
+  <main id="inboxView" hidden>
+    <div class="inbox">
+      <ul id="threadList"></ul>
+      <section id="threadPane"><p class="muted center">Select a conversation</p></section>
+    </div>
+  </main>
+
+  <dialog id="itemDialog">
+    <form id="itemForm" method="dialog">
+      <h2 id="itemFormTitle">New item</h2>
+      <label>Title <input name="title" required maxlength="80"></label>
+      <div class="row">
+        <label>Price ($) <input name="price" type="number" step="0.01" min="0" required></label>
+        <label>Condition
+          <select name="condition">
+            <option value="new">New</option>
+            <option value="like_new">Like new</option>
+            <option value="good" selected>Good</option>
+            <option value="fair">Fair</option>
+            <option value="parts">For parts</option>
+          </select>
+        </label>
+      </div>
+      <label>Description <textarea name="description" rows="5"></textarea></label>
+      <label>eBay category ID <small class="muted">(optional, auto-guessed from title)</small>
+        <input name="ebay_category_id"></label>
+      <label>Photos <input name="photos" type="file" accept="image/*" multiple></label>
+      <div id="photoPreview" class="thumbs"></div>
+      <div class="actions">
+        <button type="button" class="ghost" id="cancelItem">Cancel</button>
+        <button type="submit" class="primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="detailDialog"><div id="detail"></div></dialog>
+
+  <div id="toast" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>
