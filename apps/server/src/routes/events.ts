@@ -9,7 +9,10 @@ function frame(e: BusEntry) {
   return `id: ${e.id}\nevent: ${e.event.type}\ndata: ${JSON.stringify(e.event.data)}\n\n`;
 }
 
-export async function eventsRoutes(app: FastifyInstance, opts: { ctx: AppCtx; bus?: EventBus; pingMs?: number }) {
+export async function eventsRoutes(
+  app: FastifyInstance,
+  opts: { ctx: AppCtx; bus?: EventBus; pingMs?: number },
+) {
   const bus = opts.bus ?? defaultBus;
   const open = new Set<() => void>();
   app.addHook('onClose', async () => {
@@ -27,7 +30,8 @@ export async function eventsRoutes(app: FastifyInstance, opts: { ctx: AppCtx; bu
     });
     raw.write('retry: 3000\n\n');
 
-    const header = req.headers['last-event-id'] ?? (req.query as { lastEventId?: string }).lastEventId;
+    const header =
+      req.headers['last-event-id'] ?? (req.query as { lastEventId?: string }).lastEventId;
     const lastId = Number(header);
     if (header !== undefined && Number.isFinite(lastId)) {
       const missed = bus.since(accountId, lastId);

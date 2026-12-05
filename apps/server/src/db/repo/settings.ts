@@ -25,6 +25,9 @@ export const settingsRepo = {
       .run();
   },
   delete(ctx: RepoCtx, accountId: string, key: string) {
-    ctx.db.delete(settings).where(and(eq(settings.accountId, accountId), eq(settings.key, key))).run();
+    ctx.db
+      .delete(settings)
+      .where(and(eq(settings.accountId, accountId), eq(settings.key, key)))
+      .run();
   },
 };

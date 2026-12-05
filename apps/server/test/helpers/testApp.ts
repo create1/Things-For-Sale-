@@ -10,7 +10,9 @@ import type { AppCtx } from '../../src/context';
 
 export const TEST_PASSWORD = 'correct horse battery';
 
-export function testCtx(envOverrides: Record<string, string> = {}): AppCtx & { clock: ReturnType<typeof fixedClock> } {
+export function testCtx(
+  envOverrides: Record<string, string> = {},
+): AppCtx & { clock: ReturnType<typeof fixedClock> } {
   const env = parseEnv({ NODE_ENV: 'test', ...envOverrides });
   return {
     env,
@@ -26,7 +28,12 @@ export interface TestClient {
   ctx: ReturnType<typeof testCtx>;
   cookie: string | null;
   csrf: string | null;
-  request(method: string, url: string, body?: unknown, headers?: Record<string, string>): Promise<LightMyRequestResponse>;
+  request(
+    method: string,
+    url: string,
+    body?: unknown,
+    headers?: Record<string, string>,
+  ): Promise<LightMyRequestResponse>;
   setup(email?: string, password?: string): Promise<LightMyRequestResponse>;
 }
 
@@ -56,8 +63,14 @@ export async function testApp(envOverrides: Record<string, string> = {}): Promis
       });
       const set = res.headers['set-cookie'];
       const first = Array.isArray(set) ? set[0] : set;
-      if (first) client.cookie = first.includes('Max-Age=0') || first.includes('Expires=Thu, 01 Jan 1970') ? null : first.split(';')[0]!;
-      const json = res.headers['content-type']?.includes('json') ? (res.json() as { csrfToken?: string }) : null;
+      if (first)
+        client.cookie =
+          first.includes('Max-Age=0') || first.includes('Expires=Thu, 01 Jan 1970')
+            ? null
+            : first.split(';')[0]!;
+      const json = res.headers['content-type']?.includes('json')
+        ? (res.json() as { csrfToken?: string })
+        : null;
       if (json?.csrfToken) client.csrf = json.csrfToken;
       return res;
     },

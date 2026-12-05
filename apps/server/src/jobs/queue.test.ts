@@ -9,8 +9,18 @@ const mk = () => ({ db: openDb(':memory:'), clock: fixedClock('2026-12-05T10:00:
 describe('job queue', () => {
   it('honours idempotency and unique keys', () => {
     const c = mk();
-    const a = queue.enqueue(c, 'listing.publish', { listingId: 'l1' }, { idempotencyKey: 'pub:l1:1' });
-    const b = queue.enqueue(c, 'listing.publish', { listingId: 'l1' }, { idempotencyKey: 'pub:l1:1' });
+    const a = queue.enqueue(
+      c,
+      'listing.publish',
+      { listingId: 'l1' },
+      { idempotencyKey: 'pub:l1:1' },
+    );
+    const b = queue.enqueue(
+      c,
+      'listing.publish',
+      { listingId: 'l1' },
+      { idempotencyKey: 'pub:l1:1' },
+    );
     expect(b!.id).toBe(a!.id);
     expect(queue.enqueue(c, 'messages.poll', {}, { uniqueKey: 'mpoll:c1' })).not.toBeNull();
     expect(queue.enqueue(c, 'messages.poll', {}, { uniqueKey: 'mpoll:c1' })).toBeNull();
@@ -30,14 +40,18 @@ describe('job queue', () => {
     const c = mk();
     queue.enqueue(c, 'listing.publish', { platform: 'ebay' }, { priority: 1 });
     queue.enqueue(c, 'listing.publish', { platform: 'etsy' }, { priority: 2 });
-    expect((queue.lease(c, 'w', { skipPlatforms: ['ebay'] })!.payload as { platform: string }).platform).toBe('etsy');
+    expect(
+      (queue.lease(c, 'w', { skipPlatforms: ['ebay'] })!.payload as { platform: string }).platform,
+    ).toBe('etsy');
   });
 
   it('retries retryable errors with backoff, then goes dead', () => {
     const c = mk();
     queue.enqueue(c, 't', {}, { maxAttempts: 2 });
     let job = queue.lease(c, 'w')!;
-    expect(queue.fail(c, job, new AdapterError('retryable', '500', 'boom'), () => 0.5)).toBe('queued');
+    expect(queue.fail(c, job, new AdapterError('retryable', '500', 'boom'), () => 0.5)).toBe(
+      'queued',
+    );
     expect(queue.get(c, job.id)!.runAt).toBe('2026-12-05T10:00:30.000Z');
     c.clock.advance(31_000);
     job = queue.lease(c, 'w')!;
@@ -51,14 +65,22 @@ describe('job queue', () => {
     const c = mk();
     queue.enqueue(c, 't', {});
     const job = queue.lease(c, 'w')!;
-    expect(queue.fail(c, job, new AdapterError('validation', '25002', 'Title too long', undefined, 'title'))).toBe('dead');
+    expect(
+      queue.fail(
+        c,
+        job,
+        new AdapterError('validation', '25002', 'Title too long', undefined, 'title'),
+      ),
+    ).toBe('dead');
   });
 
   it('defers rate limits without spending attempts', () => {
     const c = mk();
     queue.enqueue(c, 't', {}, { maxAttempts: 1 });
     const job = queue.lease(c, 'w')!;
-    expect(queue.fail(c, job, new AdapterError('rate_limited', '429', 'slow down', 120))).toBe('queued');
+    expect(queue.fail(c, job, new AdapterError('rate_limited', '429', 'slow down', 120))).toBe(
+      'queued',
+    );
     const after = queue.get(c, job.id)!;
     expect(after.attempts).toBe(0);
     expect(after.runAt).toBe('2026-12-05T10:02:00.000Z');

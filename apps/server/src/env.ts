@@ -23,6 +23,8 @@ export const EnvSchema = z.object({
   ENCRYPTION_KEY_PREVIOUS: z.string().optional(),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   DEMO_MODE: bool,
+  /** Fake adapter failure injection, e.g. "publish:validation,end:not_found". */
+  FAKE_FAIL: z.string().optional(),
   WORKER_CONCURRENCY: num(4),
   STORAGE_DRIVER: z.enum(['local', 'r2']).default('local'),
   R2_ACCOUNT_ID: z.string().optional(),
@@ -116,9 +118,13 @@ export function parseEnv(source: NodeJS.ProcessEnv = process.env): Env {
   if (e.NODE_ENV === 'production') {
     for (const k of PROD_REQUIRED) if (!source[k]) problems.push(`${k} is required in production`);
   } else if (!e.SESSION_SECRET || !e.ENCRYPTION_KEY) {
-    const s = e.NODE_ENV === 'test'
-      ? { SESSION_SECRET: 'test-session-secret-0123456789abcdef', ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64') }
-      : loadDevSecrets(e.DATA_DIR);
+    const s =
+      e.NODE_ENV === 'test'
+        ? {
+            SESSION_SECRET: 'test-session-secret-0123456789abcdef',
+            ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
+          }
+        : loadDevSecrets(e.DATA_DIR);
     e.SESSION_SECRET ??= s.SESSION_SECRET;
     e.ENCRYPTION_KEY ??= s.ENCRYPTION_KEY;
   }
@@ -128,10 +134,13 @@ export function parseEnv(source: NodeJS.ProcessEnv = process.env): Env {
   for (const [feature, keys] of Object.entries(FEATURE_GROUPS)) {
     const set = keys.filter((k) => source[k]);
     if (set.length && set.length < keys.length) {
-      problems.push(`${feature} is partly configured; missing ${keys.filter((k) => !source[k]).join(', ')}`);
+      problems.push(
+        `${feature} is partly configured; missing ${keys.filter((k) => !source[k]).join(', ')}`,
+      );
     }
   }
-  if (problems.length) throw new EnvError(`Configuration problems:\n${problems.map((p) => `  - ${p}`).join('\n')}`);
+  if (problems.length)
+    throw new EnvError(`Configuration problems:\n${problems.map((p) => `  - ${p}`).join('\n')}`);
 
   return {
     ...e,

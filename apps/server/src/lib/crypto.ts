@@ -24,7 +24,12 @@ export class Crypto {
     const cipher = crypto.createCipheriv('aes-256-gcm', this.key, iv);
     const ct = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
     const tag = cipher.getAuthTag();
-    return ['v1', iv.toString('base64url'), ct.toString('base64url'), tag.toString('base64url')].join(':');
+    return [
+      'v1',
+      iv.toString('base64url'),
+      ct.toString('base64url'),
+      tag.toString('base64url'),
+    ].join(':');
   }
 
   decrypt(payload: string): string {
@@ -58,12 +63,17 @@ export class Crypto {
     if (v !== 'v1' || !ivB || !ctB || !tagB) throw new Error('Unsupported ciphertext format');
     const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(ivB, 'base64url'));
     decipher.setAuthTag(Buffer.from(tagB, 'base64url'));
-    return Buffer.concat([decipher.update(Buffer.from(ctB, 'base64url')), decipher.final()]).toString('utf8');
+    return Buffer.concat([
+      decipher.update(Buffer.from(ctB, 'base64url')),
+      decipher.final(),
+    ]).toString('utf8');
   }
 }
 
-export const sha256Hex = (data: string | Buffer) => crypto.createHash('sha256').update(data).digest('hex');
-export const hmacSha256 = (key: string | Buffer, data: string | Buffer) => crypto.createHmac('sha256', key).update(data).digest();
+export const sha256Hex = (data: string | Buffer) =>
+  crypto.createHash('sha256').update(data).digest('hex');
+export const hmacSha256 = (key: string | Buffer, data: string | Buffer) =>
+  crypto.createHmac('sha256', key).update(data).digest();
 
 /** Constant-time comparison that tolerates different lengths. */
 export function safeEqual(a: string | Buffer, b: string | Buffer): boolean {

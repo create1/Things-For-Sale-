@@ -52,7 +52,12 @@ export const authPlugin = fp(async (app: FastifyInstance, opts: { ctx: AppCtx })
     if (!req.session) throw new AppError(401, 'unauthenticated', 'Please sign in');
     if (!SAFE_METHODS.has(req.method)) {
       const header = req.headers['x-csrf-token'];
-      if (header !== req.session.csrfToken) throw new AppError(403, 'csrf_failed', 'Your session token is missing or stale. Reload the page.');
+      if (header !== req.session.csrfToken)
+        throw new AppError(
+          403,
+          'csrf_failed',
+          'Your session token is missing or stale. Reload the page.',
+        );
     }
   });
 });

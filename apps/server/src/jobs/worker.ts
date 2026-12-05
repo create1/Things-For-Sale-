@@ -6,7 +6,15 @@ import { queue, type JobRow } from './queue';
 import { getHandler } from './handlers';
 
 /** Max concurrent jobs per platform so one slow platform can't starve the rest (spec §9.1). */
-export const PLATFORM_LIMITS: Record<string, number> = { ebay: 2, etsy: 2, shopify: 2, reverb: 2, gmail: 1, imap: 1, craigslist: 1 };
+export const PLATFORM_LIMITS: Record<string, number> = {
+  ebay: 2,
+  etsy: 2,
+  shopify: 2,
+  reverb: 2,
+  gmail: 1,
+  imap: 1,
+  craigslist: 1,
+};
 
 export interface WorkerEvents {
   onDone?(job: JobRow, result: Record<string, unknown> | void): void;
@@ -81,19 +89,27 @@ export class Worker {
     const handler = getHandler(job.type);
     try {
       if (!handler) throw new Error(`No handler registered for job type "${job.type}"`);
-      const result = await handler({ ...this.ctx, job, extendLease: () => queue.extendLease(this.ctx, job.id) });
+      const result = await handler({
+        ...this.ctx,
+        job,
+        extendLease: () => queue.extendLease(this.ctx, job.id),
+      });
       queue.complete(this.ctx, job.id, result ?? undefined);
       this.opts.events?.onDone?.(job, result);
     } catch (err) {
       const status = queue.fail(this.ctx, job, err);
-      this.ctx.log.warn({ jobId: job.id, type: job.type, status, err: (err as Error).message }, 'job failed');
+      this.ctx.log.warn(
+        { jobId: job.id, type: job.type, status, err: (err as Error).message },
+        'job failed',
+      );
       this.opts.events?.onFailed?.(job, status, err);
     }
   }
 
   private heartbeat() {
     this.lastBeatAt = this.ctx.clock.now().toISOString();
-    for (const a of accountsRepo.list(this.ctx)) settingsService.setInternal(this.ctx, a.id, '_worker_heartbeat', this.lastBeatAt);
+    for (const a of accountsRepo.list(this.ctx))
+      settingsService.setInternal(this.ctx, a.id, '_worker_heartbeat', this.lastBeatAt);
   }
 
   /** Stop leasing; wait up to `graceMs` for running jobs (unfinished ones are reaped later). */

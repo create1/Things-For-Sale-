@@ -25,9 +25,18 @@ export function backoffMs(attempts: number, rand: () => number = Math.random): n
 }
 
 export const queue = {
-  enqueue(ctx: RepoCtx, type: string, payload: Record<string, unknown>, opts: EnqueueOpts = {}): JobRow | null {
+  enqueue(
+    ctx: RepoCtx,
+    type: string,
+    payload: Record<string, unknown>,
+    opts: EnqueueOpts = {},
+  ): JobRow | null {
     if (opts.idempotencyKey) {
-      const existing = ctx.db.select().from(jobs).where(eq(jobs.idempotencyKey, opts.idempotencyKey)).get();
+      const existing = ctx.db
+        .select()
+        .from(jobs)
+        .where(eq(jobs.idempotencyKey, opts.idempotencyKey))
+        .get();
       if (existing) return existing;
     }
     const now = ctx.clock.now();
@@ -48,21 +57,34 @@ export const queue = {
     // A unique-key conflict means an equivalent job is already queued/running: skip silently.
     const res = ctx.db.insert(jobs).values(row).onConflictDoNothing().run();
     if (res.changes === 0) {
-      if (opts.idempotencyKey) return ctx.db.select().from(jobs).where(eq(jobs.idempotencyKey, opts.idempotencyKey)).get() ?? null;
+      if (opts.idempotencyKey)
+        return (
+          ctx.db.select().from(jobs).where(eq(jobs.idempotencyKey, opts.idempotencyKey)).get() ??
+          null
+        );
       return null;
     }
     return ctx.db.select().from(jobs).where(eq(jobs.id, row.id)).get() ?? null;
   },
 
   /** Atomically claim the next runnable job. `skipPlatforms` excludes jobs whose payload.platform is saturated. */
-  lease(ctx: RepoCtx, workerId: string, opts: { types?: string[]; skipPlatforms?: string[] } = {}): JobRow | null {
+  lease(
+    ctx: RepoCtx,
+    workerId: string,
+    opts: { types?: string[]; skipPlatforms?: string[] } = {},
+  ): JobRow | null {
     const now = ctx.clock.now();
     return ctx.db.$client
       .transaction(() => {
         const conds = [eq(jobs.status, 'queued'), lte(jobs.runAt, now.toISOString())];
         if (opts.types?.length) conds.push(inArray(jobs.type, opts.types));
         if (opts.skipPlatforms?.length) {
-          conds.push(sql`coalesce(json_extract(${jobs.payload}, '$.platform'), '') NOT IN (${sql.join(opts.skipPlatforms.map((p) => sql`${p}`), sql`, `)})`);
+          conds.push(
+            sql`coalesce(json_extract(${jobs.payload}, '$.platform'), '') NOT IN (${sql.join(
+              opts.skipPlatforms.map((p) => sql`${p}`),
+              sql`, `,
+            )})`,
+          );
         }
         const next = ctx.db
           .select({ id: jobs.id })
@@ -99,7 +121,14 @@ export const queue = {
   complete(ctx: RepoCtx, id: string, result?: Record<string, unknown>) {
     ctx.db
       .update(jobs)
-      .set({ status: 'done', result: result ?? null, leaseUntil: null, lockedBy: null, lastError: null, updatedAt: ctx.clock.now().toISOString() })
+      .set({
+        status: 'done',
+        result: result ?? null,
+        leaseUntil: null,
+        lockedBy: null,
+        lastError: null,
+        updatedAt: ctx.clock.now().toISOString(),
+      })
       .where(eq(jobs.id, id))
       .run();
   },
@@ -108,7 +137,12 @@ export const queue = {
    * Apply the failure policy (spec §9.1, §7.2). Returns the job's new status.
    * rate_limited defers without spending an attempt (up to 3 times); auth parks the job until reconnect.
    */
-  fail(ctx: RepoCtx, job: JobRow, err: unknown, rand: () => number = Math.random): 'queued' | 'dead' {
+  fail(
+    ctx: RepoCtx,
+    job: JobRow,
+    err: unknown,
+    rand: () => number = Math.random,
+  ): 'queued' | 'dead' {
     const now = ctx.clock.now();
     const message = err instanceof Error ? err.message : String(err);
     const kind = err instanceof AdapterError ? err.kind : 'retryable';
@@ -120,7 +154,13 @@ export const queue = {
       const connectionId = (job.payload as { connectionId?: string }).connectionId ?? 'unknown';
       ctx.db
         .update(jobs)
-        .set({ ...base, status: 'queued', runAt: PARKED_UNTIL, attempts: Math.max(0, job.attempts - 1), lastError: `parked:auth:${connectionId}: ${message}` })
+        .set({
+          ...base,
+          status: 'queued',
+          runAt: PARKED_UNTIL,
+          attempts: Math.max(0, job.attempts - 1),
+          lastError: `parked:auth:${connectionId}: ${message}`,
+        })
         .where(eq(jobs.id, job.id))
         .run();
       return 'queued';
@@ -131,7 +171,14 @@ export const queue = {
         const wait = ((err as AdapterError).retryAfterSec ?? 60) * 1000;
         ctx.db
           .update(jobs)
-          .set({ ...base, status: 'queued', runAt: addMs(now, wait).toISOString(), attempts: Math.max(0, job.attempts - 1), result: { ...result, deferrals: deferrals + 1 }, lastError: `${code}: ${message}` })
+          .set({
+            ...base,
+            status: 'queued',
+            runAt: addMs(now, wait).toISOString(),
+            attempts: Math.max(0, job.attempts - 1),
+            result: { ...result, deferrals: deferrals + 1 },
+            lastError: `${code}: ${message}`,
+          })
           .where(eq(jobs.id, job.id))
           .run();
         return 'queued';
@@ -141,12 +188,21 @@ export const queue = {
     if (retryable && job.attempts < job.maxAttempts) {
       ctx.db
         .update(jobs)
-        .set({ ...base, status: 'queued', runAt: addMs(now, backoffMs(job.attempts, rand)).toISOString(), lastError: `${code}: ${message}` })
+        .set({
+          ...base,
+          status: 'queued',
+          runAt: addMs(now, backoffMs(job.attempts, rand)).toISOString(),
+          lastError: `${code}: ${message}`,
+        })
         .where(eq(jobs.id, job.id))
         .run();
       return 'queued';
     }
-    ctx.db.update(jobs).set({ ...base, status: 'dead', lastError: `${code}: ${message}` }).where(eq(jobs.id, job.id)).run();
+    ctx.db
+      .update(jobs)
+      .set({ ...base, status: 'dead', lastError: `${code}: ${message}` })
+      .where(eq(jobs.id, job.id))
+      .run();
     return 'dead';
   },
 
@@ -177,7 +233,13 @@ export const queue = {
     return ctx.db
       .update(jobs)
       .set({ runAt: now, lastError: null, updatedAt: now })
-      .where(and(eq(jobs.status, 'queued'), eq(jobs.runAt, PARKED_UNTIL), sql`${jobs.lastError} LIKE ${`parked:auth:${connectionId}:%`}`))
+      .where(
+        and(
+          eq(jobs.status, 'queued'),
+          eq(jobs.runAt, PARKED_UNTIL),
+          sql`${jobs.lastError} LIKE ${`parked:auth:${connectionId}:%`}`,
+        ),
+      )
       .run().changes;
   },
 
@@ -187,7 +249,13 @@ export const queue = {
     return ctx.db
       .update(jobs)
       .set({ status: 'dead', lastError: `cancelled: ${reason}`, updatedAt: now })
-      .where(and(eq(jobs.type, type), eq(jobs.status, 'queued'), sql`json_extract(${jobs.payload}, ${`$.${field}`}) = ${value}`))
+      .where(
+        and(
+          eq(jobs.type, type),
+          eq(jobs.status, 'queued'),
+          sql`json_extract(${jobs.payload}, ${`$.${field}`}) = ${value}`,
+        ),
+      )
       .run().changes;
   },
 

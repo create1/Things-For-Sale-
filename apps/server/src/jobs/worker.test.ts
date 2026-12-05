@@ -57,7 +57,18 @@ describe('scheduler', () => {
     const ctx = testCtx();
     const a = accountsRepo.create(ctx, 'A', 'America/Los_Angeles');
     const now = ctx.clock.now().toISOString();
-    ctx.db.insert(connections).values({ id: 'c1', accountId: a.id, platform: 'ebay', status: 'connected', credentialsEnc: 'x', createdAt: now, updatedAt: now }).run();
+    ctx.db
+      .insert(connections)
+      .values({
+        id: 'c1',
+        accountId: a.id,
+        platform: 'ebay',
+        status: 'connected',
+        credentialsEnc: 'x',
+        createdAt: now,
+        updatedAt: now,
+      })
+      .run();
     const s = new Scheduler(ctx, () => [{ type: 'messages.poll', everySec: 120 }]);
     s.tick();
     expect(queue.list(ctx, { type: 'messages.poll' })).toHaveLength(1);
@@ -75,6 +86,9 @@ describe('scheduler', () => {
   });
 
   it('formats local time in a timezone', () => {
-    expect(localParts(new Date('2026-12-05T17:30:00Z'), 'America/New_York')).toEqual({ date: '2026-12-05', time: '12:30' });
+    expect(localParts(new Date('2026-12-05T17:30:00Z'), 'America/New_York')).toEqual({
+      date: '2026-12-05',
+      time: '12:30',
+    });
   });
 });

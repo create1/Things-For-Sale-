@@ -18,7 +18,10 @@ describe('crypto', () => {
   it('rejects tampered ciphertext', () => {
     const c = new Crypto(k1);
     const parts = c.encrypt('hello').split(':');
-    parts[2] = Buffer.from('x' + Buffer.from(parts[2]!, 'base64url').toString('latin1').slice(1), 'latin1').toString('base64url');
+    parts[2] = Buffer.from(
+      'x' + Buffer.from(parts[2]!, 'base64url').toString('latin1').slice(1),
+      'latin1',
+    ).toString('base64url');
     expect(() => c.decrypt(parts.join(':'))).toThrow();
   });
   it('falls back to the previous key during rotation', () => {

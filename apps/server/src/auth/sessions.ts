@@ -63,7 +63,11 @@ export const sessionStore = {
     ctx.db.delete(sessions).where(eq(sessions.id, id)).run();
   },
   deleteForUser(ctx: RepoCtx, userId: string, exceptId?: string) {
-    const all = ctx.db.select({ id: sessions.id }).from(sessions).where(eq(sessions.userId, userId)).all();
+    const all = ctx.db
+      .select({ id: sessions.id })
+      .from(sessions)
+      .where(eq(sessions.userId, userId))
+      .all();
     for (const s of all) if (s.id !== exceptId) this.delete(ctx, s.id);
   },
   purgeExpired(ctx: RepoCtx) {

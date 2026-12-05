@@ -4,7 +4,11 @@ import { nowIso, type RepoCtx } from './context';
 import { ulid } from '../../lib/ids';
 
 export const auditRepo = {
-  insert(ctx: RepoCtx, accountId: string, e: { actor: string; action: string; entity?: string; entityId?: string; detail?: unknown }) {
+  insert(
+    ctx: RepoCtx,
+    accountId: string,
+    e: { actor: string; action: string; entity?: string; entityId?: string; detail?: unknown },
+  ) {
     ctx.db
       .insert(auditLog)
       .values({
@@ -23,7 +27,13 @@ export const auditRepo = {
     return ctx.db
       .select()
       .from(auditLog)
-      .where(and(eq(auditLog.accountId, accountId), eq(auditLog.entity, entity), eq(auditLog.entityId, entityId)))
+      .where(
+        and(
+          eq(auditLog.accountId, accountId),
+          eq(auditLog.entity, entity),
+          eq(auditLog.entityId, entityId),
+        ),
+      )
       .orderBy(desc(auditLog.createdAt))
       .all();
   },

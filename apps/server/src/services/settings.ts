@@ -19,7 +19,9 @@ export const settingsService = {
     for (const [k, v] of Object.entries(p)) {
       if (v !== undefined) settingsRepo.set(ctx, accountId, k, v);
     }
-    audit(ctx, accountId, actor, 'settings.update', 'settings', accountId, { keys: Object.keys(p) });
+    audit(ctx, accountId, actor, 'settings.update', 'settings', accountId, {
+      keys: Object.keys(p),
+    });
     return this.get(ctx, accountId);
   },
 

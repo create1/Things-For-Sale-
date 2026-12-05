@@ -18,7 +18,11 @@ describe('event bus', () => {
   });
 });
 
-function readSse(port: number, cookie: string, headers: Record<string, string> = {}): Promise<{ chunks: string[]; close(): void; status: number }> {
+function readSse(
+  port: number,
+  cookie: string,
+  headers: Record<string, string> = {},
+): Promise<{ chunks: string[]; close(): void; status: number }> {
   return new Promise((resolve, reject) => {
     const req = http.get({ port, path: '/api/events', headers: { cookie, ...headers } }, (res) => {
       const chunks: string[] = [];

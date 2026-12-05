@@ -7,7 +7,12 @@ import { AppError } from '../lib/errors';
 import { verifyPassword } from '../auth/password';
 import { sessionStore } from '../auth/sessions';
 import { totp } from '../auth/totp';
-import { clearSessionCookie, readSessionId, requireSession, setSessionCookie } from '../auth/plugin';
+import {
+  clearSessionCookie,
+  readSessionId,
+  requireSession,
+  setSessionCookie,
+} from '../auth/plugin';
 import { onboarding } from '../services/onboarding';
 import { audit } from '../services/audit';
 
@@ -15,12 +20,20 @@ const Credentials = z.object({
   email: z.string().trim().email().max(200),
   password: z.string().min(12, 'Use at least 12 characters').max(200),
 });
-const Login = z.object({ email: z.string().trim().max(200), password: z.string().max(200), totp: z.string().optional() });
+const Login = z.object({
+  email: z.string().trim().max(200),
+  password: z.string().max(200),
+  totp: z.string().optional(),
+});
 
 /** Per-email lockout: 5 failures in 15 minutes locks for the rest of the window (spec §12.1). */
 class Lockout {
   private failures = new Map<string, number[]>();
-  constructor(private ctx: AppCtx, private max = 5, private windowMs = 15 * 60_000) {}
+  constructor(
+    private ctx: AppCtx,
+    private max = 5,
+    private windowMs = 15 * 60_000,
+  ) {}
   private recent(key: string) {
     const now = this.ctx.clock.now().getTime();
     const list = (this.failures.get(key) ?? []).filter((t) => now - t < this.windowMs);
@@ -53,7 +66,8 @@ export async function authRoutes(app: FastifyInstance, { ctx }: { ctx: AppCtx })
   });
 
   app.post('/api/auth/setup', { config: { public: true, ...authLimit } }, async (req, reply) => {
-    if (onboarding.hasUser(ctx)) throw new AppError(409, 'already_setup', 'This app already has an owner. Sign in instead.');
+    if (onboarding.hasUser(ctx))
+      throw new AppError(409, 'already_setup', 'This app already has an owner. Sign in instead.');
     const { email, password } = Credentials.parse(req.body);
     const { user } = await onboarding.createOwner(ctx, email, password);
     const s = sessionStore.create(ctx, user.id, req.headers['user-agent']);
@@ -64,9 +78,12 @@ export async function authRoutes(app: FastifyInstance, { ctx }: { ctx: AppCtx })
   app.post('/api/auth/login', { config: { public: true, ...authLimit } }, async (req, reply) => {
     const body = Login.parse(req.body);
     const email = body.email.toLowerCase();
-    if (lockout.locked(email)) throw new AppError(429, 'locked', 'Too many attempts. Try again in 15 minutes.');
+    if (lockout.locked(email))
+      throw new AppError(429, 'locked', 'Too many attempts. Try again in 15 minutes.');
     const user = ctx.db.select().from(users).where(eq(users.email, email)).get();
-    const ok = user ? await verifyPassword(user.passwordHash, body.password) : await verifyPassword('$argon2id$invalid', body.password);
+    const ok = user
+      ? await verifyPassword(user.passwordHash, body.password)
+      : await verifyPassword('$argon2id$invalid', body.password);
     if (!user || !ok) {
       lockout.fail(email);
       throw new AppError(401, 'invalid_credentials', 'Email or password is incorrect.');
@@ -75,7 +92,11 @@ export async function authRoutes(app: FastifyInstance, { ctx }: { ctx: AppCtx })
       if (!body.totp) return { totpRequired: true };
       if (!totp.verify(ctx.crypto.decrypt(user.totpSecretEnc), body.totp)) {
         lockout.fail(email);
-        throw new AppError(401, 'invalid_totp', 'That code didn’t work. Check your authenticator app.');
+        throw new AppError(
+          401,
+          'invalid_totp',
+          'That code didn’t work. Check your authenticator app.',
+        );
       }
     }
     lockout.reset(email);
@@ -106,8 +127,13 @@ export async function authRoutes(app: FastifyInstance, { ctx }: { ctx: AppCtx })
     const { code } = z.object({ code: z.string() }).parse(req.body);
     const secret = pendingTotp.get(s.sessionId);
     if (!secret) throw new AppError(400, 'no_enrollment', 'Start two-factor setup first.');
-    if (!totp.verify(secret, code)) throw new AppError(400, 'invalid_totp', 'That code didn’t work. Try the newest one.');
-    ctx.db.update(users).set({ totpSecretEnc: ctx.crypto.encrypt(secret) }).where(eq(users.id, s.userId)).run();
+    if (!totp.verify(secret, code))
+      throw new AppError(400, 'invalid_totp', 'That code didn’t work. Try the newest one.');
+    ctx.db
+      .update(users)
+      .set({ totpSecretEnc: ctx.crypto.encrypt(secret) })
+      .where(eq(users.id, s.userId))
+      .run();
     pendingTotp.delete(s.sessionId);
     audit(ctx, s.accountId, `user:${s.userId}`, 'auth.totp_enable', 'user', s.userId);
     return reply.code(204).send();

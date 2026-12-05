@@ -7,7 +7,10 @@ import * as schema from './schema';
 
 export type Db = BetterSQLite3Database<typeof schema> & { $client: Database.Database };
 
-export const MIGRATIONS_DIR = path.join(path.dirname(new URL(import.meta.url).pathname), 'migrations');
+export const MIGRATIONS_DIR = path.join(
+  path.dirname(new URL(import.meta.url).pathname),
+  'migrations',
+);
 
 /** Open (and create) the SQLite database with the pragmas from spec §T-004. Use ':memory:' in tests. */
 export function openDb(file: string, opts: { migrationsDir?: string } = {}): Db {

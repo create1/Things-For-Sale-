@@ -3,15 +3,28 @@
  * ids as ULIDs. JSON columns are TEXT with Drizzle's json mode.
  */
 import { sql } from 'drizzle-orm';
-import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import {
+  index,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from 'drizzle-orm/sqlite-core';
 
 const id = () => text('id').primaryKey();
 const createdAt = () => text('created_at').notNull();
 const updatedAt = () => text('updated_at').notNull();
 const json = <T>(name: string, fallback: string) =>
-  text(name, { mode: 'json' }).$type<T>().notNull().default(sql.raw(`'${fallback}'`));
+  text(name, { mode: 'json' })
+    .$type<T>()
+    .notNull()
+    .default(sql.raw(`'${fallback}'`));
 const bool = (name: string, d = false) => integer(name, { mode: 'boolean' }).notNull().default(d);
-const accountRef = () => text('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' });
+const accountRef = () =>
+  text('account_id')
+    .notNull()
+    .references(() => accounts.id, { onDelete: 'cascade' });
 
 // Tenancy & auth -------------------------------------------------------------
 export const accounts = sqliteTable('accounts', {
@@ -35,7 +48,9 @@ export const sessions = sqliteTable(
   'sessions',
   {
     id: id(),
-    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
     csrfToken: text('csrf_token').notNull(),
     expiresAt: text('expires_at').notNull(),
     createdAt: createdAt(),
@@ -71,7 +86,13 @@ export const connections = sqliteTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [uniqueIndex('connections_account_platform_ext').on(t.accountId, t.platform, t.externalAccountId)],
+  (t) => [
+    uniqueIndex('connections_account_platform_ext').on(
+      t.accountId,
+      t.platform,
+      t.externalAccountId,
+    ),
+  ],
 );
 
 // Inventory ------------------------------------------------------------------
@@ -107,7 +128,9 @@ export const items = sqliteTable(
     lengthMm: integer('length_mm'),
     widthMm: integer('width_mm'),
     heightMm: integer('height_mm'),
-    shippingProfileId: text('shipping_profile_id').references(() => shippingProfiles.id, { onDelete: 'set null' }),
+    shippingProfileId: text('shipping_profile_id').references(() => shippingProfiles.id, {
+      onDelete: 'set null',
+    }),
     etsyEligibility: text('etsy_eligibility'),
     storageLocation: text('storage_location'),
     tags: json<string[]>('tags', '[]'),
@@ -131,7 +154,9 @@ export const itemPhotos = sqliteTable(
   'item_photos',
   {
     id: id(),
-    itemId: text('item_id').notNull().references(() => items.id, { onDelete: 'cascade' }),
+    itemId: text('item_id')
+      .notNull()
+      .references(() => items.id, { onDelete: 'cascade' }),
     position: integer('position').notNull(),
     storageKey: text('storage_key').notNull(),
     thumbKey: text('thumb_key').notNull(),
@@ -148,7 +173,9 @@ export const itemPhotos = sqliteTable(
 export const itemOverrides = sqliteTable(
   'item_overrides',
   {
-    itemId: text('item_id').notNull().references(() => items.id, { onDelete: 'cascade' }),
+    itemId: text('item_id')
+      .notNull()
+      .references(() => items.id, { onDelete: 'cascade' }),
     platform: text('platform').notNull(),
     title: text('title'),
     description: text('description'),
@@ -166,7 +193,9 @@ export const listings = sqliteTable(
   {
     id: id(),
     accountId: accountRef(),
-    itemId: text('item_id').notNull().references(() => items.id, { onDelete: 'cascade' }),
+    itemId: text('item_id')
+      .notNull()
+      .references(() => items.id, { onDelete: 'cascade' }),
     platform: text('platform').notNull(),
     connectionId: text('connection_id').references(() => connections.id, { onDelete: 'set null' }),
     mode: text('mode').notNull(),
@@ -193,7 +222,9 @@ export const listingEvents = sqliteTable(
   'listing_events',
   {
     id: id(),
-    listingId: text('listing_id').notNull().references(() => listings.id, { onDelete: 'cascade' }),
+    listingId: text('listing_id')
+      .notNull()
+      .references(() => listings.id, { onDelete: 'cascade' }),
     fromStatus: text('from_status'),
     toStatus: text('to_status').notNull(),
     reason: text('reason'),
@@ -228,7 +259,9 @@ export const sales = sqliteTable(
   {
     id: id(),
     accountId: accountRef(),
-    itemId: text('item_id').notNull().references(() => items.id),
+    itemId: text('item_id')
+      .notNull()
+      .references(() => items.id),
     listingId: text('listing_id').references(() => listings.id, { onDelete: 'set null' }),
     platform: text('platform').notNull(),
     externalOrderId: text('external_order_id'),
@@ -298,7 +331,9 @@ export const messages = sqliteTable(
   'messages',
   {
     id: id(),
-    threadId: text('thread_id').notNull().references(() => threads.id, { onDelete: 'cascade' }),
+    threadId: text('thread_id')
+      .notNull()
+      .references(() => threads.id, { onDelete: 'cascade' }),
     direction: text('direction').notNull(),
     body: text('body').notNull(),
     externalId: text('external_id'),
@@ -309,7 +344,10 @@ export const messages = sqliteTable(
     sentAt: text('sent_at').notNull(),
     createdAt: createdAt(),
   },
-  (t) => [uniqueIndex('messages_thread_ext').on(t.threadId, t.externalId), index('messages_thread').on(t.threadId, t.sentAt)],
+  (t) => [
+    uniqueIndex('messages_thread_ext').on(t.threadId, t.externalId),
+    index('messages_thread').on(t.threadId, t.sentAt),
+  ],
 );
 
 export const offers = sqliteTable(
@@ -317,7 +355,9 @@ export const offers = sqliteTable(
   {
     id: id(),
     accountId: accountRef(),
-    listingId: text('listing_id').notNull().references(() => listings.id, { onDelete: 'cascade' }),
+    listingId: text('listing_id')
+      .notNull()
+      .references(() => listings.id, { onDelete: 'cascade' }),
     threadId: text('thread_id').references(() => threads.id, { onDelete: 'set null' }),
     externalId: text('external_id').notNull(),
     contactId: text('contact_id').references(() => contacts.id),
@@ -399,7 +439,9 @@ export const webhookEvents = sqliteTable(
 
 export const pushSubscriptions = sqliteTable('push_subscriptions', {
   id: id(),
-  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  userId: text('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
   endpoint: text('endpoint').notNull().unique(),
   p256dh: text('p256dh').notNull(),
   auth: text('auth').notNull(),

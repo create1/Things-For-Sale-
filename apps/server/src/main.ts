@@ -9,6 +9,8 @@ import type { AppCtx } from './context';
 import { Worker } from './jobs/worker';
 import { Scheduler } from './jobs/scheduler';
 import { bus } from './events/bus';
+import { AdapterRegistry } from './adapters/registry';
+import { FakeAdapter } from './adapters/fake';
 import { accountsRepo } from './db/repo/accounts';
 import { settingsService } from './services/settings';
 
@@ -25,21 +27,35 @@ async function main() {
   }
   const log = createLogger(env.LOG_LEVEL, env.NODE_ENV === 'development');
   const db = openDb(env.DATABASE_FILE);
-  const ctx: AppCtx = { env, db, clock: systemClock, crypto: new Crypto(env.ENCRYPTION_KEY, env.ENCRYPTION_KEY_PREVIOUS), log };
+  const ctx: AppCtx = {
+    env,
+    db,
+    clock: systemClock,
+    crypto: new Crypto(env.ENCRYPTION_KEY, env.ENCRYPTION_KEY_PREVIOUS),
+    log,
+  };
 
+  const registry = new AdapterRegistry(undefined, new FakeAdapter({ fail: env.FAKE_FAIL }));
   const runWorker = env.ROLE !== 'web';
   const runWeb = env.ROLE !== 'worker';
-  const worker = runWorker ? new Worker(ctx, {
+  const worker = runWorker
+    ? new Worker(ctx, {
         concurrency: env.WORKER_CONCURRENCY,
         events: {
           onFailed: (job, status) => {
             if (status !== 'dead') return;
-            const accountId = (job.payload.accountId as string | undefined) ?? accountsRepo.list(ctx)[0]?.id;
-            if (accountId) bus.publish(accountId, { type: 'job.failed', data: { jobId: job.id, type: job.type } });
+            const accountId =
+              (job.payload.accountId as string | undefined) ?? accountsRepo.list(ctx)[0]?.id;
+            if (accountId)
+              bus.publish(accountId, {
+                type: 'job.failed',
+                data: { jobId: job.id, type: job.type },
+              });
           },
         },
-      }) : null;
-  const scheduler = runWorker ? new Scheduler(ctx, () => []) : null;
+      })
+    : null;
+  const scheduler = runWorker ? new Scheduler(ctx, registry.pollPlan) : null;
   const lastBeat = () => {
     if (worker) return worker.lastBeatAt;
     const a = accountsRepo.list(ctx)[0];
@@ -53,7 +69,7 @@ async function main() {
       db: () => Boolean(db.$client.prepare('SELECT 1 AS ok').get()),
       workerLastBeatAt: lastBeat,
     },
-    register: (a) => registerRoutes(a, ctx),
+    register: (a) => registerRoutes(a, ctx, registry),
   });
   if (runWeb) await app.listen({ port: env.PORT, host: env.HOST });
   worker?.start();
