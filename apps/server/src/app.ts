@@ -48,7 +48,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     loggerInstance: deps.logger as unknown as FastifyBaseLogger,
     trustProxy: env.NODE_ENV === 'production',
     bodyLimit: 1024 * 1024,
-    disableRequestLogging: env.NODE_ENV === 'test',
   });
 
   await app.register(helmet, {
