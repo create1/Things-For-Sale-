@@ -13,12 +13,26 @@ export const MarkSold = z.object({
 });
 export type MarkSold = z.input<typeof MarkSold>;
 
-export const Hold = z.object({ buyerName: z.string().trim().min(1).max(100), until: IsoDate.optional() });
+export const Hold = z.object({
+  buyerName: z.string().trim().min(1).max(100),
+  until: IsoDate.optional(),
+});
 
 export const Sale = z.object({
-  id: Id, itemId: Id, listingId: z.string().nullable(), platform: z.string(), externalOrderId: z.string().nullable(),
-  quantity: z.number().int(), priceCents: Cents, shippingChargedCents: Cents, feesCents: Cents.nullable(),
-  feesEstimated: z.boolean(), shippingCostCents: Cents, paymentMethod: z.string().nullable(),
-  buyerName: z.string().nullable(), status: z.enum(SALE_STATUSES), soldAt: IsoDate,
+  id: Id,
+  itemId: Id,
+  listingId: z.string().nullable(),
+  platform: z.string(),
+  externalOrderId: z.string().nullable(),
+  quantity: z.number().int(),
+  priceCents: Cents,
+  shippingChargedCents: Cents,
+  feesCents: Cents.nullable(),
+  feesEstimated: z.boolean(),
+  shippingCostCents: Cents,
+  paymentMethod: z.string().nullable(),
+  buyerName: z.string().nullable(),
+  status: z.enum(SALE_STATUSES),
+  soldAt: IsoDate,
 });
 export type Sale = z.infer<typeof Sale>;

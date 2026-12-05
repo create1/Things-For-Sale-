@@ -4,7 +4,13 @@ import { ItemCreate, SETTINGS_DEFAULTS, Settings } from './index';
 describe('schemas', () => {
   it('applies item defaults', () => {
     const item = ItemCreate.parse({ title: ' Desk ', priceCents: 18000 });
-    expect(item).toMatchObject({ title: 'Desk', quantity: 1, condition: 'used_good', tags: [], aspects: {} });
+    expect(item).toMatchObject({
+      title: 'Desk',
+      quantity: 1,
+      condition: 'used_good',
+      tags: [],
+      aspects: {},
+    });
   });
   it('rejects bad items', () => {
     expect(ItemCreate.safeParse({ title: '', priceCents: 1 }).success).toBe(false);

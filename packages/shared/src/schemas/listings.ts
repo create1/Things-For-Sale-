@@ -21,8 +21,13 @@ export const Listing = z.object({
 export type Listing = z.infer<typeof Listing>;
 
 export const ListingEvent = z.object({
-  id: Id, listingId: Id, fromStatus: z.string().nullable(), toStatus: z.string(),
-  reason: z.string().nullable(), detail: z.string().nullable(), createdAt: IsoDate,
+  id: Id,
+  listingId: Id,
+  fromStatus: z.string().nullable(),
+  toStatus: z.string(),
+  reason: z.string().nullable(),
+  detail: z.string().nullable(),
+  createdAt: IsoDate,
 });
 export type ListingEvent = z.infer<typeof ListingEvent>;
 

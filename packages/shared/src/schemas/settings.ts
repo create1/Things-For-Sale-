@@ -1,7 +1,11 @@
 import { z } from 'zod';
 import { REPLY_TONES } from '../enums';
 
-const channelPrefs = z.object({ push: z.boolean(), email: z.boolean(), sms: z.boolean().default(false) });
+const channelPrefs = z.object({
+  push: z.boolean(),
+  email: z.boolean(),
+  sms: z.boolean().default(false),
+});
 
 export const Settings = z.object({
   postal_code: z.string().max(10).default(''),
@@ -21,7 +25,9 @@ export const Settings = z.object({
     stale: { push: false, email: true, sms: false },
     reauth: { push: true, email: true, sms: false },
   }),
-  quiet_hours: z.object({ start: z.string(), end: z.string() }).default({ start: '22:00', end: '07:00' }),
+  quiet_hours: z
+    .object({ start: z.string(), end: z.string() })
+    .default({ start: '22:00', end: '07:00' }),
   'ai.enabled': z.boolean().default(true),
   sold_autoreply: z.boolean().default(false),
   'autopilot.enabled': z.boolean().default(false),
@@ -29,17 +35,19 @@ export const Settings = z.object({
   'photos.bg_removal': z.boolean().default(false),
   'ui.saved_views': z.array(z.object({ name: z.string(), query: z.string() })).default([]),
   platform_overrides: z.record(z.string(), z.record(z.string(), z.unknown())).default({}),
-  fees: z.record(z.string(), z.object({ pct: z.number(), fixedCents: z.number().int().default(0) })).default({
-    ebay: { pct: 13.25, fixedCents: 40 },
-    etsy: { pct: 9.5, fixedCents: 45 },
-    shopify: { pct: 2.9, fixedCents: 30 },
-    facebook: { pct: 0, fixedCents: 0 },
-    craigslist: { pct: 0, fixedCents: 0 },
-    offerup: { pct: 0, fixedCents: 0 },
-    mercari: { pct: 10, fixedCents: 0 },
-    poshmark: { pct: 20, fixedCents: 0 },
-    depop: { pct: 3.3, fixedCents: 0 },
-  }),
+  fees: z
+    .record(z.string(), z.object({ pct: z.number(), fixedCents: z.number().int().default(0) }))
+    .default({
+      ebay: { pct: 13.25, fixedCents: 40 },
+      etsy: { pct: 9.5, fixedCents: 45 },
+      shopify: { pct: 2.9, fixedCents: 30 },
+      facebook: { pct: 0, fixedCents: 0 },
+      craigslist: { pct: 0, fixedCents: 0 },
+      offerup: { pct: 0, fixedCents: 0 },
+      mercari: { pct: 10, fixedCents: 0 },
+      poshmark: { pct: 20, fixedCents: 0 },
+      depop: { pct: 3.3, fixedCents: 0 },
+    }),
 });
 export type Settings = z.infer<typeof Settings>;
 export const SettingsPatch = Settings.partial();

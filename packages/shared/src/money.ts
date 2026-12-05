@@ -1,6 +1,7 @@
 /** Parse a user-entered dollar amount ("12.5", "$1,200.00") into integer cents. Returns null if invalid. */
 export function toCents(input: string | number): number | null {
-  if (typeof input === 'number') return Number.isFinite(input) && input >= 0 ? Math.round(input * 100) : null;
+  if (typeof input === 'number')
+    return Number.isFinite(input) && input >= 0 ? Math.round(input * 100) : null;
   const s = input.replace(/[$,\s]/g, '');
   if (!/^\d+(\.\d{0,2})?$/.test(s)) return null;
   const [whole, frac = ''] = s.split('.');
@@ -34,7 +35,11 @@ export function niceRound(cents: number): number {
 }
 
 /** Counter-offer: midpoint between offer and ask, nice-rounded, never below min, never above ask. */
-export function counterPrice(offerCents: number, askCents: number, minCents?: number | null): number {
+export function counterPrice(
+  offerCents: number,
+  askCents: number,
+  minCents?: number | null,
+): number {
   let c = niceRound(Math.round((offerCents + askCents) / 2));
   if (minCents != null) c = Math.max(c, minCents);
   return Math.min(c, askCents);

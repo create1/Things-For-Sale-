@@ -13,14 +13,22 @@ export const ListingDraft = z.object({
   tags: z.array(z.string()).max(10),
   visibleDefects: z.array(z.string()).optional(),
   confidence: z.object({
-    title: z.number().optional(), condition: z.number().optional(), brand: z.number().optional(), category: z.number().optional(),
+    title: z.number().optional(),
+    condition: z.number().optional(),
+    brand: z.number().optional(),
+    category: z.number().optional(),
   }),
-  ebayCategories: z.array(z.object({ id: z.string(), name: z.string(), path: z.string() })).optional(),
+  ebayCategories: z
+    .array(z.object({ id: z.string(), name: z.string(), path: z.string() }))
+    .optional(),
 });
 export type ListingDraft = z.infer<typeof ListingDraft>;
 
 export const PriceSuggestion = z.object({
-  lowCents: Cents, midCents: Cents, highCents: Cents, minSuggestionCents: Cents,
+  lowCents: Cents,
+  midCents: Cents,
+  highCents: Cents,
+  minSuggestionCents: Cents,
   source: z.enum(['ebay_active', 'ai_estimate']),
   reasoning: z.string().optional(),
   comps: z.array(z.object({ title: z.string(), priceCents: Cents, url: z.string() })),

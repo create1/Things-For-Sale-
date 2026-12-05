@@ -150,7 +150,11 @@ export class FakeAdapter implements PlatformAdapter {
     await this.step('fetchMessages');
     return this.page(this.inbox, cursor);
   }
-  async sendMessage(_ctx: Ctx, thread: { externalId: string; replyMeta: Record<string, unknown> }, body: string) {
+  async sendMessage(
+    _ctx: Ctx,
+    thread: { externalId: string; replyMeta: Record<string, unknown> },
+    body: string,
+  ) {
     await this.step('sendMessage');
     const messageExternalId = this.id('M');
     this.sent.push({ threadExternalId: thread.externalId, body, messageExternalId });

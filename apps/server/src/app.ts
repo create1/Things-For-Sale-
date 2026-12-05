@@ -75,15 +75,13 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
         .send({ error: { code: err.code, message: err.message, fields: err.fields } });
     }
     if (err instanceof ZodError) {
-      return reply
-        .code(400)
-        .send({
-          error: {
-            code: 'validation_failed',
-            message: 'Some fields are invalid',
-            fields: zodFields(err),
-          },
-        });
+      return reply.code(400).send({
+        error: {
+          code: 'validation_failed',
+          message: 'Some fields are invalid',
+          fields: zodFields(err),
+        },
+      });
     }
     const e = err as { statusCode?: number; code?: string; message: string };
     if (e.statusCode && e.statusCode < 500) {

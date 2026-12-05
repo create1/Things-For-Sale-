@@ -3,7 +3,11 @@ import { CONDITIONS, ETSY_ELIGIBILITY, ITEM_STATUSES } from '../enums';
 import { Cents, Id, IsoDate } from './common';
 import { Listing } from './listings';
 
-export const Dims = z.object({ l: z.number().int().positive(), w: z.number().int().positive(), h: z.number().int().positive() });
+export const Dims = z.object({
+  l: z.number().int().positive(),
+  w: z.number().int().positive(),
+  h: z.number().int().positive(),
+});
 
 const itemFields = {
   title: z.string().trim().min(1).max(200),
@@ -95,7 +99,15 @@ export type Item = z.infer<typeof Item>;
 
 export const BulkOp = z.object({
   ids: z.array(Id).min(1).max(500),
-  op: z.enum(['price_set', 'price_pct', 'price_delta', 'tags_add', 'tags_remove', 'shipping', 'archive']),
+  op: z.enum([
+    'price_set',
+    'price_pct',
+    'price_delta',
+    'tags_add',
+    'tags_remove',
+    'shipping',
+    'archive',
+  ]),
   value: z.union([z.number(), z.string(), z.array(z.string())]).optional(),
 });
 export type BulkOp = z.infer<typeof BulkOp>;
